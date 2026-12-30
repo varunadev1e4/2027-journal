@@ -18,7 +18,7 @@ export default function Login() {
 
   return (
     <form className="card login" onSubmit={signIn}>
-      <h1>My Journal</h1>
+      <h1>My Daybook</h1>
       <input type="email" placeholder="Email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       <input type="password" placeholder="Password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       <button className="primary" disabled={busy}>Sign in</button>

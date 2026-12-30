@@ -22,16 +22,27 @@ export default function Day({ uid, date, setDate }) {
   const water = Number(data?.water ?? 0)
   const meal = (id, patch) => set('meals', L.meals.map((m) => (m.id === id ? { ...m, ...patch } : m)))
 
+  // the sun moves along the arc as habits get ticked
+  const done = habits?.filter((h) => data?.habits?.[h.id]).length ?? 0
+  const part = habits?.length ? done / habits.length : 0
+  const angle = Math.PI * (1 - part)
+  const day = fromKey(date)
+
   return (
     <>
-      <header>
-        <button aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>‹</button>
-        <div>
-          <strong>{fromKey(date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</strong>
-          <small>{{ loading: 'Loading…', saving: 'Saving…', saved: 'Saved ✓', offline: 'Not saved online yet' }[status]}</small>
+      <div className="sky">
+        <div className="sky-top">
+          <button aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>‹</button>
+          <small role="status">{{ loading: 'Loading…', saving: 'Saving…', saved: 'Saved', offline: 'Not saved online yet' }[status]}</small>
+          <button aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>›</button>
         </div>
-        <button aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>›</button>
-      </header>
+        <svg className="arc" viewBox="0 0 200 104" aria-hidden="true">
+          <path d="M14 100A86 86 0 0 1 186 100" />
+          <circle cx={100 + 86 * Math.cos(angle)} cy={100 - 86 * Math.sin(angle)} r="11" />
+        </svg>
+        <h1><b>{day.getDate()}</b> {day.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h1>
+        <p>{day.toLocaleDateString('en-IN', { weekday: 'long' })}{habits?.length ? `, ${done} of ${habits.length} habits done` : ''}</p>
+      </div>
       {status === 'offline' && <button onClick={retry}>Try again</button>}
       {data && (
         <>
@@ -53,7 +64,6 @@ export default function Day({ uid, date, setDate }) {
               {num('sleep', 'Sleep (hours)')}
               {num('exercise', 'Exercise (min)')}
               {num('screen', 'Screen time (hours)')}
-              {num('spent', 'Money spent (₹)')}
             </div>
             <span className="t">Meals</span>
             {L.meals.map((m, i) => (
@@ -66,17 +76,17 @@ export default function Day({ uid, date, setDate }) {
             ))}
             <button className="add" onClick={() => set('meals', [...L.meals, { id: newId(), label: 'Snack', text: '' }])}>+ Add meal or snack</button>
           </section>
-          <section className="card">
+          <section className="card morning">
             <h2>Morning</h2>
             <List title="I am grateful for" addText="Add more" items={L.grateful} onChange={(v) => set('grateful', v)} />
             <List title="My tasks" addText="Add task" checkable items={L.tasks} onChange={(v) => set('tasks', v)} />
             {area('feelGood', 'Today I will feel good if…')}
           </section>
-          <section className="card">
+          <section className="card paper">
             <h2>My day</h2>
             {area('day', 'Thoughts, events, feelings', 8)}
           </section>
-          <section className="card">
+          <section className="card night">
             <h2>Night</h2>
             <List title="Good things today" addText="Add more" items={L.good} onChange={(v) => set('good', v)} />
             {area('learned', 'What I learned')}
@@ -86,7 +96,7 @@ export default function Day({ uid, date, setDate }) {
             <h2>My habits today</h2>
             {!habits && <p className="hint">Habits are loading. Check your internet if they do not show.</p>}
             {habits?.map((h) => (
-              <label className="check" key={h.id}>
+              <label className="check pill" key={h.id}>
                 <input type="checkbox" checked={!!data.habits?.[h.id]} onChange={(e) => set('habits', { ...data.habits, [h.id]: e.target.checked })} />
                 <span>{h.name}</span>
               </label>

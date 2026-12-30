@@ -16,7 +16,6 @@ export const METRICS = [
   { key: 'water', title: 'Water', unit: 'glasses', kind: 'bar', how: 'avg' },
   { key: 'exercise', title: 'Exercise', unit: 'min', kind: 'bar', how: 'sum' },
   { key: 'screen', title: 'Screen time', unit: 'hrs', kind: 'bar', how: 'avg' },
-  { key: 'spent', title: 'Money spent', unit: '₹', kind: 'bar', how: 'sum' },
 ]
 export const format = (m, v) => (v == null ? '–' : m.format ? m.format(v) : round(v).toLocaleString('en-IN'))
 
@@ -81,7 +80,7 @@ export function buckets(period, anchor, rows) {
 }
 
 export function toCSV(rows, habits) {
-  const plain = ['weight', 'mood', 'score', 'wake', 'sleep', 'water', 'exercise', 'screen', 'spent', 'feelGood', 'day', 'learned', 'better']
+  const plain = ['weight', 'mood', 'score', 'wake', 'sleep', 'water', 'exercise', 'screen', 'feelGood', 'day', 'learned', 'better']
   const cell = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"` }
   const join = (items) => items.filter((x) => x.text).map((x) => x.text).join('; ')
   return [['date', ...plain, 'meals', 'grateful', 'tasks', 'tasks done', 'good things', 'habits done'].join(','), ...rows.map((r) => {

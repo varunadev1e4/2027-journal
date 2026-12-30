@@ -5,11 +5,17 @@ import { loadHabitsOrCopy } from './habits'
 import { lists } from './lists'
 import { METRICS, format, combine, valuesOf, hasContent, rangeOf, shift, previousRange, buckets, toCSV } from './stats'
 import Chart from './Chart.jsx'
+import { fetchAll } from './db'
+import MoneyReport from './MoneyReport.jsx'
+import BookReport from './BookReport.jsx'
 
 const PERIODS = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All']]
 
-// Supabase returns at most 1000 rows at a time, so read in pages
-async function fetchRows(uid, start, end) {
+const KINDS = [['journal', 'Journal'], ['money', 'Money'], ['books', 'Books']]
+
+async function fetchRows(kind, uid, start, end) {
+  if (kind === 'money') return fetchAll('expenses', uid, 'spent_on', (q) => q.gte('spent_on', start).lte('spent_on', end))
+  if (kind === 'books') return fetchAll('books', uid, 'finished', (q) => q.eq('status', 'finished').gte('finished', start).lte('finished', end))
   const all = []
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase.from('journal_entries').select('entry_date, data').eq('user_id', uid)
@@ -20,7 +26,16 @@ async function fetchRows(uid, start, end) {
   }
 }
 
+// days that have passed in this period, for "average per day"
+function daysIn(start, end, rows) {
+  const today = toKey(new Date())
+  const from = start === '2000-01-01' && rows.length ? rows[0].spent_on : start
+  const to = end > today && today >= from ? today : end === '2999-12-31' && rows.length ? rows[rows.length - 1].spent_on : end
+  return Math.max(1, Math.round((fromKey(to) - fromKey(from)) / 86400000) + 1)
+}
+
 export default function Reports({ uid }) {
+  const [kind, setKind] = useState('journal')
   const [period, setPeriod] = useState('week')
   const [anchor, setAnchor] = useState(toKey(new Date()))
   const [result, setResult] = useState(null)
@@ -32,12 +47,12 @@ export default function Reports({ uid }) {
   useEffect(() => {
     let alive = true
     setResult(null); setError(false)
-    const before = period === 'all' ? Promise.resolve([]) : fetchRows(uid, ...previousRange(period, anchor, toKey(new Date())))
-    Promise.all([fetchRows(uid, start, end), before])
-      .then(([rows, prev]) => alive && setResult({ rows, prev }))
+    const before = period === 'all' ? Promise.resolve([]) : fetchRows(kind, uid, ...previousRange(period, anchor, toKey(new Date())))
+    Promise.all([fetchRows(kind, uid, start, end), before, kind === 'books' ? fetchAll('books', uid, 'created_at') : []])
+      .then(([rows, prev, all]) => alive && setResult({ kind, period, anchor, rows, prev, all }))
       .catch(() => alive && setError(true))
     return () => { alive = false }
-  }, [uid, period, start, end])
+  }, [uid, kind, period, start, end])
 
   const d = (k, o) => fromKey(k).toLocaleDateString('en-IN', o)
   const title = {
@@ -57,6 +72,9 @@ export default function Reports({ uid }) {
   return (
     <>
       <div className="periods">
+        {KINDS.map(([id, name]) => <button key={id} className={kind === id ? 'on' : ''} onClick={() => { setKind(id); setResult(null) }}>{name}</button>)}
+      </div>
+      <div className="periods">
         {PERIODS.map(([id, name]) => <button key={id} className={period === id ? 'on' : ''} onClick={() => setPeriod(id)}>{name}</button>)}
       </div>
       <header>
@@ -64,9 +82,11 @@ export default function Reports({ uid }) {
         <strong>{title}</strong>
         <button aria-label="Next" disabled={period === 'all'} onClick={() => setAnchor(shift(period, anchor, 1))}>›</button>
       </header>
-      {error && <p>Could not load. Check your internet.</p>}
+      {error && <p>Could not load. Check your internet{kind !== 'journal' && ', and that you ran the SQL files'}.</p>}
       {!result && !error && <p>Loading…</p>}
-      {result && <Report {...result} period={period} anchor={anchor} habits={habits} download={download} />}
+      {result?.period === period && result?.kind === 'journal' && kind === 'journal' && <Report {...result} habits={habits} download={download} />}
+      {result?.kind === 'money' && kind === 'money' && <MoneyReport {...result} days={daysIn(...rangeOf(result.period, result.anchor), result.rows)} />}
+      {result?.kind === 'books' && kind === 'books' && <BookReport {...result} />}
     </>
   )
 }
@@ -101,7 +121,7 @@ function Report({ rows, prev, period, anchor, habits, download }) {
           {METRICS.map((m) => {
             const now = combine(valuesOf(rows, m), m.how)
             return <Tile key={m.key} label={`${m.how === 'sum' ? 'Total' : 'Avg'} ${m.title.toLowerCase()}`}
-              value={now == null ? '–' : m.unit === '₹' ? `₹${format(m, now)}` : `${format(m, now)}${m.unit ? ' ' + m.unit : ''}`} note={change(m, now)} />
+              value={now == null ? '–' : `${format(m, now)}${m.unit ? ' ' + m.unit : ''}`} note={change(m, now)} />
           })}
         </div>
       </section>
