@@ -10,7 +10,7 @@ const round = (v) => Math.round(v * 10) / 10
 export const METRICS = [
   { key: 'weight', title: 'Weight', unit: 'kg', kind: 'line', how: 'avg' },
   { key: 'mood', title: 'Mood', unit: 'of 5', kind: 'line', how: 'avg', domain: [1, 5] },
-  { key: 'score', title: 'Day score', unit: 'of 10', kind: 'line', how: 'avg', domain: [1, 10] },
+  { key: 'score', title: 'Day rating', unit: 'of 10', kind: 'line', how: 'avg', domain: [1, 10] },
   { key: 'wake', title: 'Wake up time', unit: '', kind: 'line', how: 'avg', read: clock, format: showClock },
   { key: 'sleep', title: 'Sleep', unit: 'hrs', kind: 'bar', how: 'avg' },
   { key: 'water', title: 'Water', unit: 'glasses', kind: 'bar', how: 'avg' },
@@ -86,7 +86,7 @@ export function toCSV(rows, habits) {
   return [['date', ...plain, 'meals', 'grateful', 'tasks', 'tasks done', 'good things', 'habits done'].join(','), ...rows.map((r) => {
     const L = lists(r.data)
     return [r.entry_date, ...plain.map((f) => cell(r.data[f])),
-      cell(L.meals.filter((m) => m.text).map((m) => `${m.label}: ${m.text}`).join('; ')),
+      cell(L.meals.filter((m) => m.text || m.junk).map((m) => `${m.label}: ${m.text}${m.junk ? ' (junk)' : ''}`).join('; ')),
       cell(join(L.grateful)), cell(join(L.tasks)), cell(join(L.tasks.filter((t) => t.done))), cell(join(L.good)),
       cell(habits.filter((h) => r.data.habits?.[h.id]).map((h) => h.name).join('; '))].join(',')
   })].join('\n')

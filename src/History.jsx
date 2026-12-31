@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { fetchJournal } from './db'
+import { hasContent } from './stats'
 import { toKey } from './dates'
+import { loadHabitsOrCopy } from './habits'
+import { dayScore } from './score'
+import { foodDay } from './food'
 
 export default function History({ uid, open }) {
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
@@ -12,13 +16,10 @@ export default function History({ uid, open }) {
   useEffect(() => {
     let alive = true
     setDays({}); setError(false)
-    supabase.from('journal_entries').select('entry_date, score:data->score').eq('user_id', uid)
-      .gte('entry_date', toKey(new Date(y, m, 1))).lte('entry_date', toKey(new Date(y, m, count)))
-      .then(({ data, error }) => {
-        if (!alive) return
-        if (error) return setError(true)
-        setDays(Object.fromEntries(data.map((r) => [r.entry_date, r])))
-      })
+    Promise.all([fetchJournal(uid, toKey(new Date(y, m, 1)), toKey(new Date(y, m, count))), loadHabitsOrCopy(uid)])
+      .then(([rows, habits]) => alive && setDays(Object.fromEntries(rows.filter((r) => hasContent(r.data))
+        .map((r) => [r.entry_date, { score: dayScore(r.data, habits, r.entry_date), junk: foodDay(r.data) === 'junk' }]))))
+      .catch(() => alive && setError(true))
     return () => { alive = false }
   }, [uid, y, m, count])
 
@@ -31,6 +32,7 @@ export default function History({ uid, open }) {
           <small>{Object.keys(days).length} {Object.keys(days).length === 1 ? 'day' : 'days'} written</small></div>
         <button aria-label="Next month" onClick={() => setMonth(new Date(y, m + 1, 1))}>›</button>
       </header>
+      <p className="hint">The small number is your day rating. A dot means junk food.</p>
       {error && <p>Could not load. Check your internet.</p>}
       <div className="cal">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <b key={i}>{d}</b>)}
@@ -39,7 +41,7 @@ export default function History({ uid, open }) {
           const key = toKey(new Date(y, m, i + 1))
           return (
             <button key={key} className={days[key] ? 'on' : ''} onClick={() => open(key)}>
-              {i + 1}<small>{days[key]?.score ?? ''}</small>
+              {i + 1}<small>{days[key]?.score ?? ''}{days[key]?.junk && <span aria-label="ate junk"> •</span>}</small>
             </button>
           )
         })}

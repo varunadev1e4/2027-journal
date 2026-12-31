@@ -144,3 +144,15 @@ ul { list-style: none; margin: 0; padding: 0; }
 nav button[data-inside] { color: var(--acc); background: var(--soft); }
 @media (max-width: 899px) { nav button.extra { display: none; } }
 @media (min-width: 900px) { nav button.more { order: 9; } nav { gap: 2px; overflow-y: auto; } }
+
+/* day rating and food */
+.rating { margin-top: 8px; background: #ffffffb3; border-radius: 14px; padding: 8px 14px; text-align: left; }
+.rating summary { text-align: center; }
+.rating b { font-family: var(--display); font-size: 24px; }
+.task button.junk { font-size: 13px; padding: 0 8px; }
+.task button.junk.is { background: #A32D2D; border-color: #A32D2D; color: #fff; }
+.task > .meal { flex-basis: 78px; }
+.cal button.clean { background: #D9F0E4; border-color: #1F7A4D; }
+.cal button.junk { background: #F9DEDE; border-color: #A32D2D; }
+.food-day { border-bottom: 1px solid var(--line); padding-bottom: 8px; overflow-wrap: anywhere; }
+.junk-tag { margin-left: 8px; font-size: 12px; font-weight: 700; color: #A32D2D; }

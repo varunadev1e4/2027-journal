@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
 import { toKey, fromKey } from './dates'
 import { loadHabitsOrCopy } from './habits'
 import { lists } from './lists'
 import { METRICS, format, combine, valuesOf, hasContent, rangeOf, shift, previousRange, buckets, toCSV } from './stats'
 import Chart from './Chart.jsx'
-import { fetchAll } from './db'
+import { fetchAll, fetchJournal } from './db'
+import { withScores } from './score'
 import MoneyReport from './MoneyReport.jsx'
 import BookReport from './BookReport.jsx'
 
@@ -16,14 +16,7 @@ const KINDS = [['journal', 'Journal'], ['money', 'Money'], ['books', 'Books']]
 async function fetchRows(kind, uid, start, end) {
   if (kind === 'money') return fetchAll('expenses', uid, 'spent_on', (q) => q.gte('spent_on', start).lte('spent_on', end))
   if (kind === 'books') return fetchAll('books', uid, 'finished', (q) => q.eq('status', 'finished').gte('finished', start).lte('finished', end))
-  const all = []
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase.from('journal_entries').select('entry_date, data').eq('user_id', uid)
-      .gte('entry_date', start).lte('entry_date', end).order('entry_date').range(from, from + 999)
-    if (error) throw error
-    all.push(...data)
-    if (data.length < 1000) return all.filter((r) => hasContent(r.data))
-  }
+  return (await fetchJournal(uid, start, end)).filter((r) => hasContent(r.data))
 }
 
 // days that have passed in this period, for "average per day"
@@ -63,7 +56,7 @@ export default function Reports({ uid }) {
   }[period]
 
   function download() {
-    const url = URL.createObjectURL(new Blob(['\ufeff' + toCSV(result.rows, habits)], { type: 'text/csv' }))
+    const url = URL.createObjectURL(new Blob(['\ufeff' + toCSV(withScores(result.rows, habits), habits)], { type: 'text/csv' }))
     const a = document.createElement('a')
     a.href = url; a.download = `journal-${period}-${period === 'all' ? toKey(new Date()) : start}.csv`; a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -84,7 +77,7 @@ export default function Reports({ uid }) {
       </header>
       {error && <p>Could not load. Check your internet{kind !== 'journal' && ', and that you ran the SQL files'}.</p>}
       {!result && !error && <p>Loading…</p>}
-      {result?.period === period && result?.kind === 'journal' && kind === 'journal' && <Report {...result} habits={habits} download={download} />}
+      {result?.period === period && result?.kind === 'journal' && kind === 'journal' && <Report {...result} rows={withScores(result.rows, habits)} prev={withScores(result.prev, habits)} habits={habits} download={download} />}
       {result?.kind === 'money' && kind === 'money' && <MoneyReport {...result} days={daysIn(...rangeOf(result.period, result.anchor), result.rows)} />}
       {result?.kind === 'books' && kind === 'books' && <BookReport {...result} />}
     </>

@@ -11,12 +11,14 @@ import Money from './Money.jsx'
 import Notes from './Notes.jsx'
 import Todos, { DueToday } from './Todos.jsx'
 import More from './More.jsx'
+import Food from './Food.jsx'
 import Install from './Install.jsx'
 
 const ICONS = {
   money: <><path d="M7 5h10M7 9h10M7 5c8 0 8 9 0 9l8 6" /></>,
   todo: <path d="M4 7l2 2 3-4M12 7h8M4 15l2 2 3-4M12 15h8" />,
   notes: <><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7" /></>,
+  food: <><path d="M7 3v8M4.5 3v5a2.5 2.5 0 005 0V3M7 11v10M17 3c-4 3-4 10 0 11v7" /></>,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
   day: <><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></>,
   history: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
@@ -24,9 +26,9 @@ const ICONS = {
   books: <path d="M12 7c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V6c-3-1-6-1-8 1zM12 7v13" />,
   habits: <><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></>,
 }
-const TABS = [['day', 'Journal'], ['money', 'Money'], ['todo', 'To-do'], ['notes', 'Notes'], ['history', 'History'], ['reports', 'Reports'], ['books', 'Books'], ['habits', 'Habits'], ['more', 'More']]
+const TABS = [['day', 'Journal'], ['money', 'Money'], ['todo', 'To-do'], ['notes', 'Notes'], ['history', 'History'], ['reports', 'Reports'], ['books', 'Books'], ['food', 'Food'], ['habits', 'Habits'], ['more', 'More']]
 // phones show the first four and "More"; the rest open from the More page
-const EXTRA = ['history', 'reports', 'books', 'habits']
+const EXTRA = ['history', 'reports', 'books', 'food', 'habits']
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -61,6 +63,7 @@ export default function App() {
       {tab === 'money' && <Money uid={uid} />}
       {tab === 'todo' && <Todos uid={uid} />}
       {tab === 'notes' && <Notes uid={uid} />}
+      {tab === 'food' && <Food uid={uid} open={(d) => { setDate(d); setTab('day') }} />}
       {tab === 'more' && <More uid={uid} pages={TABS.filter(([id]) => EXTRA.includes(id))} go={setTab} />}
       {tab === 'day' && <Day key={date} uid={uid} date={date} setDate={setDate} />}
       {tab === 'history' && <History uid={uid} open={(d) => { setDate(d); setTab('day') }} />}
