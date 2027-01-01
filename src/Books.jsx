@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { toKey } from './dates'
+import Genres, { genresOf } from './Genres.jsx'
 
 const SHELVES = [['reading', 'Reading'], ['want', 'To read'], ['finished', 'Finished']]
 const SPINES = ['#3D4BD8', '#232B5C', '#C2553F', '#1F7A6D', '#8A4F9E', '#A86A12']
-const blank = (status) => ({ title: '', author: '', status, rating: null, review: '', pages: '', current_page: '', started: '', finished: '' })
+const GENRES = ['Fiction', 'Non-fiction', 'Self-help', 'Biography', 'History', 'Mythology', 'Mystery', 'Fantasy', 'Sci-fi', 'Romance', 'Business', 'Poetry']
+const blank = (status) => ({ title: '', author: '', genre: '', status, rating: null, review: '', pages: '', current_page: '', started: '', finished: '' })
 const int = (v) => (v === '' || v == null ? null : Math.max(0, Math.round(Number(v))))
 const colour = (title) => SPINES[[...title].reduce((n, c) => n + c.charCodeAt(0), 0) % SPINES.length]
 
@@ -27,7 +29,7 @@ export default function Books({ uid }) {
   }, [uid])
   useEffect(() => { load() }, [load])
 
-  if (editing) return <Editor uid={uid} book={editing} close={(status) => { setEditing(null); if (status) { setShelf(status); setSearch(''); load() } }} />
+  if (editing) return <Editor uid={uid} book={editing} known={(books ?? []).flatMap(genresOf)} close={(status) => { setEditing(null); if (status) { setShelf(status); setSearch(''); load() } }} />
 
   const year = String(new Date().getFullYear())
   const finished = (books ?? []).filter((b) => b.status === 'finished')
@@ -35,7 +37,7 @@ export default function Books({ uid }) {
   const rated = finished.filter((b) => b.rating)
   const q = search.trim().toLowerCase()
   // search looks across every shelf
-  const shown = (books ?? []).filter((b) => (q ? `${b.title} ${b.author}`.toLowerCase().includes(q) : b.status === shelf))
+  const shown = (books ?? []).filter((b) => (q ? `${b.title} ${b.author} ${b.genre}`.toLowerCase().includes(q) : b.status === shelf))
 
   return (
     <>
@@ -71,7 +73,7 @@ export default function Books({ uid }) {
               </button>
             ))}
           </div>
-          <input type="search" placeholder="Search title or author" aria-label="Search books" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" placeholder="Search title, author or genre" aria-label="Search books" value={search} onChange={(e) => setSearch(e.target.value)} />
 
           {!shown.length && <p className="hint">{q ? 'No book matches your search.' : 'No books here yet. Tap "Add book".'}</p>}
           <ul className="books">
@@ -82,6 +84,7 @@ export default function Books({ uid }) {
                   <div>
                     <strong>{b.title}</strong>
                     {b.author && <small>{b.author}</small>}
+                    {b.genre && <small>{b.genre}</small>}
                     {b.rating && <span className="stars" aria-label={`${b.rating} of 5 stars`}>{'★'.repeat(b.rating)}{'☆'.repeat(5 - b.rating)}</span>}
                     {b.status === 'reading' && b.pages > 0 && (
                       <>
@@ -101,7 +104,7 @@ export default function Books({ uid }) {
   )
 }
 
-function Editor({ uid, book, close }) {
+function Editor({ uid, book, known, close }) {
   const [b, setB] = useState(() => Object.fromEntries(Object.entries(book).map(([k, v]) => [k, v ?? (k === 'rating' ? null : '')])))
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -119,7 +122,7 @@ function Editor({ uid, book, close }) {
     if (!b.title.trim()) return setMsg('Add a title first.')
     setBusy(true)
     const row = {
-      user_id: uid, title: b.title.trim(), author: b.author.trim(), status: b.status, rating: b.rating, review: b.review,
+      user_id: uid, title: b.title.trim(), author: b.author.trim(), genre: b.genre, status: b.status, rating: b.rating, review: b.review,
       pages: int(b.pages), current_page: int(b.current_page), started: b.started || null, finished: b.finished || null,
     }
     const { error } = book.id
@@ -149,6 +152,7 @@ function Editor({ uid, book, close }) {
       </div>
       {field('title', 'Title', { autoFocus: !book.id })}
       {field('author', 'Author')}
+      <Genres value={b.genre} suggested={GENRES} known={known} onChange={(v) => set('genre', v)} />
       <div className="periods">
         {SHELVES.map(([id, name]) => <button type="button" key={id} className={b.status === id ? 'on' : ''} onClick={() => setStatus(id)}>{name}</button>)}
       </div>

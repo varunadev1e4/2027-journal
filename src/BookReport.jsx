@@ -2,8 +2,13 @@ import { csv, saveFile } from './db'
 import { buckets } from './stats'
 import { Bars } from './MoneyReport.jsx'
 import Chart from './Chart.jsx'
+import { genresOf } from './Genres.jsx'
 
 const pages = (rows) => rows.reduce((t, b) => t + (b.pages || 0), 0)
+
+// how many books in each genre (a book with two genres counts in both)
+const byGenre = (rows) => Object.entries(rows.flatMap((b) => (genresOf(b).length ? genresOf(b) : ['Not written']))
+  .reduce((m, g) => ({ ...m, [g]: (m[g] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1])
 
 export default function BookReport({ rows, prev, all, period, anchor }) {
   const rated = rows.filter((b) => b.rating)
@@ -29,11 +34,12 @@ export default function BookReport({ rows, prev, all, period, anchor }) {
       {!rows.length ? <p className="hint">No finished books in this period.</p> : <>
         {chart('Books finished', (r) => r.length)}
         {chart('Pages', pages)}
+        <Bars title="By genre" format={(v) => `${v} ${v === 1 ? 'book' : 'books'}`} items={byGenre(rows)} />
         <Bars title="Ratings" format={(v) => `${v} ${v === 1 ? 'book' : 'books'}`} items={[5, 4, 3, 2, 1].map((n) => [`${n} ★`, rated.filter((b) => b.rating === n).length])} />
         <section className="card"><h2>Finished</h2>{[...rows].reverse().map((b) => <p key={b.id}><strong>{b.title}</strong><br /><small>{b.finished}{b.author && `, ${b.author}`}</small></p>)}</section>
       </>}
-      <button onClick={() => saveFile('books.csv', csv(['title', 'author', 'status', 'rating', 'pages', 'started', 'finished', 'review'],
-        all.map((b) => [b.title, b.author, b.status, b.rating, b.pages, b.started, b.finished, b.review])), 'text/csv')}>Download all books (CSV)</button>
+      <button onClick={() => saveFile('books.csv', csv(['title', 'author', 'genre', 'status', 'rating', 'pages', 'started', 'finished', 'review'],
+        all.map((b) => [b.title, b.author, b.genre, b.status, b.rating, b.pages, b.started, b.finished, b.review])), 'text/csv')}>Download all books (CSV)</button>
     </>
   )
 }

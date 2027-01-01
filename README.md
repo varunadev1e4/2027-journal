@@ -1,14 +1,11 @@
 # My Daybook
 
-Journal, habits, to-dos, money, notes and books, with reports.
-
-## Already using an older version?
-Run `supabase/update-2.sql` once in the Supabase SQL Editor (also `books.sql` if you have not).
-Then upload the new files to GitHub. Do not run `schema.sql` again.
+Journal, habits, to-dos, money, notes, books, movies and food, with reports.
 
 ## 1. Supabase (database)
-1. Go to supabase.com and create a free project.
-2. Open SQL Editor and run these files one by one: `schema.sql`, `books.sql`, `update-2.sql` (all in `supabase/`).
+1. Create a free project at supabase.com (skip if you have one).
+2. Open SQL Editor, paste everything from `supabase/setup.sql`, press Run.
+   This one file is all you need. It is safe to run again.
 3. Copy the Project URL and the anon / publishable key (Project Settings > API).
    Never use the secret / service_role key in this app.
 

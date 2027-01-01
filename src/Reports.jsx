@@ -8,14 +8,16 @@ import { fetchAll, fetchJournal } from './db'
 import { withScores } from './score'
 import MoneyReport from './MoneyReport.jsx'
 import BookReport from './BookReport.jsx'
+import MovieReport from './MovieReport.jsx'
 
 const PERIODS = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All']]
 
-const KINDS = [['journal', 'Journal'], ['money', 'Money'], ['books', 'Books']]
+const KINDS = [['journal', 'Journal'], ['money', 'Money'], ['books', 'Books'], ['movies', 'Movies']]
 
 async function fetchRows(kind, uid, start, end) {
   if (kind === 'money') return fetchAll('expenses', uid, 'spent_on', (q) => q.gte('spent_on', start).lte('spent_on', end))
   if (kind === 'books') return fetchAll('books', uid, 'finished', (q) => q.eq('status', 'finished').gte('finished', start).lte('finished', end))
+  if (kind === 'movies') return fetchAll('movies', uid, 'watched', (q) => q.eq('status', 'watched').gte('watched', start).lte('watched', end))
   return (await fetchJournal(uid, start, end)).filter((r) => hasContent(r.data))
 }
 
@@ -41,7 +43,7 @@ export default function Reports({ uid }) {
     let alive = true
     setResult(null); setError(false)
     const before = period === 'all' ? Promise.resolve([]) : fetchRows(kind, uid, ...previousRange(period, anchor, toKey(new Date())))
-    Promise.all([fetchRows(kind, uid, start, end), before, kind === 'books' ? fetchAll('books', uid, 'created_at') : []])
+    Promise.all([fetchRows(kind, uid, start, end), before, kind === 'books' || kind === 'movies' ? fetchAll(kind, uid, 'created_at') : []])
       .then(([rows, prev, all]) => alive && setResult({ kind, period, anchor, rows, prev, all }))
       .catch(() => alive && setError(true))
     return () => { alive = false }
@@ -79,7 +81,8 @@ export default function Reports({ uid }) {
       {!result && !error && <p>Loading…</p>}
       {result?.period === period && result?.kind === 'journal' && kind === 'journal' && <Report {...result} rows={withScores(result.rows, habits)} prev={withScores(result.prev, habits)} habits={habits} download={download} />}
       {result?.kind === 'money' && kind === 'money' && <MoneyReport {...result} days={daysIn(...rangeOf(result.period, result.anchor), result.rows)} />}
-      {result?.kind === 'books' && kind === 'books' && <BookReport {...result} />}
+      {result?.period === period && result?.kind === 'books' && kind === 'books' && <BookReport {...result} />}
+      {result?.period === period && result?.kind === 'movies' && kind === 'movies' && <MovieReport {...result} />}
     </>
   )
 }

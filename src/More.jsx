@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { fetchAll, saveFile } from './db'
 import { toKey } from './dates'
 
-const TABLES = [['journal_entries', 'entry_date'], ['journal_settings', 'user_id'], ['books', 'created_at'], ['expenses', 'spent_on'], ['money_settings', 'user_id'], ['notes', 'updated_at'], ['todos', 'created_at']]
+const TABLES = [['journal_entries', 'entry_date'], ['journal_settings', 'user_id'], ['books', 'created_at'], ['movies', 'created_at'], ['expenses', 'spent_on'], ['money_settings', 'user_id'], ['notes', 'updated_at'], ['todos', 'created_at']]
 // these tables have one row per person or per day, so they have no id column
 const NO_ID = ['journal_entries', 'journal_settings', 'money_settings']
 
